@@ -1,0 +1,748 @@
+--[[
+    BROOKHAVEN ULTIMATE v7.0 - PHẦN 1/10
+    Services và biến cơ bản
+]]
+
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local TS = game:GetService("TweenService")
+local RS = game:GetService("ReplicatedStorage")
+local HTTPS = game:GetService("HttpService")
+local Player = Players.LocalPlayer
+local Mouse = Player:GetMouse()
+
+-- Config
+local CONFIG = {
+    AutoUpdate = true,
+    AntiBan = true,
+    LogActions = false,
+    AutoSave = true
+}
+
+-- Biến toàn cục
+local FlyEnabled = false
+local NoclipEnabled = false
+local SpeedEnabled = false
+local JumpEnabled = false
+local VehicleFlyEnabled = false
+local BodyVelocity
+local BodyForce
+
+-- AI Module
+local AI = {
+    Active = false,
+    Mode = "Money Farm",
+    Learning = true
+}
+
+-- Data storage
+local DATA = {
+    Money = 0,
+    Level = 1,
+    Houses = {},
+    Vehicles = {}
+}--[[
+    BROOKHAVEN ULTIMATE v7.0 - PHẦN 2/10
+    Tạo GUI chính
+]]
+
+-- Tạo ScreenGui an toàn
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "BrookhavenSecure_" .. HTTPS:GenerateGUID(false):sub(1,8)
+ScreenGui.Parent = Player:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+ScreenGui.DisplayOrder = 999
+
+-- Tạo frame chính
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 400, 0, 500)
+Main.Position = UDim2.new(0.5, -200, 0.5, -250)
+Main.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+Main.BackgroundTransparency = 0.1
+Main.ClipsDescendants = true
+Main.Parent = ScreenGui
+
+-- Bo góc
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 12)
+UICorner.Parent = Main
+
+-- Viền
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Color = Color3.fromRGB(0, 150, 255)
+UIStroke.Thickness = 2
+UIStroke.Parent = Main--[[
+    BROOKHAVEN ULTIMATE v7.0 - PHẦN 3/10
+    Header và nút điều khiển
+]]
+
+-- Header
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 40)
+Header.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+Header.Parent = Main
+
+local HeaderCorner = Instance.new("UICorner")
+HeaderCorner.CornerRadius = UDim.new(0, 12, 0, 0)
+HeaderCorner.Parent = Header
+
+-- Tiêu đề
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(0.6, 0, 1, 0)
+Title.Position = UDim2.new(0, 10, 0, 0)
+Title.Text = "BROOKHAVEN PRO"
+Title.TextColor3 = Color3.fromRGB(0, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.BackgroundTransparency = 1
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Header
+
+-- Nút thu nhỏ
+local MinBtn = Instance.new("TextButton")
+MinBtn.Name = "MinBtn"
+MinBtn.Size = UDim2.new(0, 30, 0, 30)
+MinBtn.Position = UDim2.new(1, -100, 0.5, -15)
+MinBtn.Text = "_"
+MinBtn.TextColor3 = Color3.white
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.TextSize = 20
+MinBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+MinBtn.Parent = Header
+
+-- Nút phóng to
+local MaxBtn = Instance.new("TextButton")
+MaxBtn.Name = "MaxBtn"
+MaxBtn.Size = UDim2.new(0, 30, 0, 30)
+MaxBtn.Position = UDim2.new(1, -60, 0.5, -15)
+MaxBtn.Text = "□"
+MaxBtn.TextColor3 = Color3.white
+MaxBtn.Font = Enum.Font.GothamBold
+MaxBtn.TextSize = 18
+MaxBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+MaxBtn.Parent = Header
+
+-- Nút đóng
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Name = "CloseBtn"
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -20, 0.5, -15)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.white
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 16
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseBtn.Parent = Header
+
+-- Bo góc cho nút
+for _, btn in pairs({MinBtn, MaxBtn, CloseBtn}) do
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 6)
+    Corner.Parent = btn
+end--[[
+    BROOKHAVEN ULTIMATE v7.0 - PHẦN 4/10
+    Thanh thống kê
+]]
+
+-- Thanh thống kê
+local StatsBar = Instance.new("Frame")
+StatsBar.Size = UDim2.new(1, -20, 0, 35)
+StatsBar.Position = UDim2.new(0, 10, 0, 50)
+StatsBar.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+StatsBar.BackgroundTransparency = 0.1
+StatsBar.Parent = Main
+
+local StatsCorner = Instance.new("UICorner")
+StatsCorner.CornerRadius = UDim.new(0, 8)
+StatsCorner.Parent = StatsBar
+
+-- Tiền
+local MoneyLabel = Instance.new("TextLabel")
+MoneyLabel.Name = "MoneyLabel"
+MoneyLabel.Size = UDim2.new(0.33, -5, 1, 0)
+MoneyLabel.Position = UDim2.new(0, 10, 0, 0)
+MoneyLabel.Text = "💵 $0"
+MoneyLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+MoneyLabel.Font = Enum.Font.Gotham
+MoneyLabel.TextSize = 14
+MoneyLabel.BackgroundTransparency = 1
+MoneyLabel.TextXAlignment = Enum.TextXAlignment.Left
+MoneyLabel.Parent = StatsBar
+
+-- Level
+local LevelLabel = Instance.new("TextLabel")
+LevelLabel.Name = "LevelLabel"
+LevelLabel.Size = UDim2.new(0.33, -5, 1, 0)
+LevelLabel.Position = UDim2.new(0.33, 0, 0, 0)
+LevelLabel.Text = "📊 Level 1"
+LevelLabel.TextColor3 = Color3.fromRGB(0, 200, 255)
+LevelLabel.Font = Enum.Font.Gotham
+LevelLabel.TextSize = 14
+LevelLabel.BackgroundTransparency = 1
+LevelLabel.TextXAlignment = Enum.TextXAlignment.Center
+LevelLabel.Parent = StatsBar
+
+-- Người chơi
+local PlayersLabel = Instance.new("TextLabel")
+PlayersLabel.Name = "PlayersLabel"
+PlayersLabel.Size = UDim2.new(0.33, -5, 1, 0)
+PlayersLabel.Position = UDim2.new(0.66, 0, 0, 0)
+PlayersLabel.Text = "👥 Players: 1"
+PlayersLabel.TextColor3 = Color3.fromRGB(255, 200, 0)
+PlayersLabel.Font = Enum.Font.Gotham
+PlayersLabel.TextSize = 14
+PlayersLabel.BackgroundTransparency = 1
+PlayersLabel.TextXAlignment = Enum.TextXAlignment.Right
+PlayersLabel.Parent = StatsBar--[[
+    BROOKHAVEN ULTIMATE v7.0 - PHẦN 5/10
+    Hệ thống Tab
+]]
+
+-- Danh sách tab
+local Tabs = {"Player", "Vehicle", "Teleport", "Visual", "Tools"}
+local CurrentTab = "Player"
+
+-- Container tab
+local TabContainer = Instance.new("Frame")
+TabContainer.Size = UDim2.new(1, -20, 0, 40)
+TabContainer.Position = UDim2.new(0, 10, 0, 95)
+TabContainer.BackgroundTransparency = 1
+TabContainer.Parent = Main
+
+-- Tạo các nút tab
+local TabButtons = {}
+for i, tabName in ipairs(Tabs) do
+    local TabBtn = Instance.new("TextButton")
+    TabBtn.Name = tabName .. "Tab"
+    TabBtn.Size = UDim2.new(0.2, -4, 1, 0)
+    TabBtn.Position = UDim2.new(0.2*(i-1), 0, 0, 0)
+    TabBtn.Text = tabName
+    TabBtn.Font = Enum.Font.Gotham
+    TabBtn.TextSize = 14
+    TabBtn.TextColor3 = Color3.white
+    TabBtn.BackgroundColor3 = tabName == CurrentTab and Color3.fromRGB(0, 150, 255) or Color3.fromRGB(50, 50, 60)
+    TabBtn.Parent = TabContainer
+    
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 8)
+    Corner.Parent = TabBtn
+    
+    TabBtn.MouseButton1Click:Connect(function()
+        CurrentTab = tabName
+        LoadTabFeatures(tabName)
+        for _, btn in pairs(TabButtons) do
+            btn.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+        end
+        TabBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+    end)
+    
+    TabButtons[tabName] = TabBtn
+end
+
+-- Container tính năng
+local FeatureContainer = Instance.new("ScrollingFrame")
+FeatureContainer.Name = "FeatureContainer"
+FeatureContainer.Size = UDim2.new(1, -20, 1, -150)
+FeatureContainer.Position = UDim2.new(0, 10, 0, 145)
+FeatureContainer.BackgroundTransparency = 1
+FeatureContainer.ScrollBarThickness = 6
+FeatureContainer.ScrollBarImageColor3 = Color3.fromRGB(0, 150, 255)
+FeatureContainer.AutomaticCanvasSize = Enum.AutomaticSize.Y
+FeatureContainer.Parent = Main--[[
+    BROOKHAVEN ULTIMATE v7.0 - PHẦN 6/10
+    Danh sách tính năng
+]]
+
+-- Features database
+local Features = {
+    -- PLAYER TAB
+    {Name = "Speed Boost", Type = "Toggle", Tab = "Player", Func = function(state)
+        Player.Character.Humanoid.WalkSpeed = state and 100 or 16
+    end},
+    
+    {Name = "Jump Boost", Type = "Toggle", Tab = "Player", Func = function(state)
+        Player.Character.Humanoid.JumpPower = state and 150 or 50
+    end},
+    
+    {Name = "Fly Mode", Type = "Toggle", Tab = "Player", Func = function(state)
+        ToggleFly(state)
+    end},
+    
+    {Name = "NoClip", Type = "Toggle", Tab = "Player", Func = function(state)
+        ToggleNoClip(state)
+    end},
+    
+    {Name = "Infinite Jump", Type = "Toggle", Tab = "Player", Func = function(state)
+        ToggleInfiniteJump(state)
+    end},
+    
+    {Name = "Reset Char", Type = "Button", Tab = "Player", Func = function()
+        Player.Character:BreakJoints()
+    end},
+    
+    -- VEHICLE TAB
+    {Name = "Car Speed", Type = "Toggle", Tab = "Vehicle", Func = function(state)
+        local vehicle = GetCurrentVehicle()
+        if vehicle then
+            local config = vehicle:FindFirstChild("Configuration")
+            if config then
+                local maxSpeed = config:FindFirstChild("MaxSpeed")
+                if maxSpeed then maxSpeed.Value = state and 500 or 100 end
+            end
+        end
+    end},
+    
+    {Name = "Car Fly", Type = "Toggle", Tab = "Vehicle", Func = function(state)
+        ToggleVehicleFly(state)
+    end},
+    
+    {Name = "Repair Car", Type = "Button", Tab = "Vehicle", Func = function()
+        local vehicle = GetCurrentVehicle()
+        if vehicle then
+            for _, part in ipairs(vehicle:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Transparency = 0
+                    part.CanCollide = true
+                end
+            end
+        end
+    end},
+    
+    -- TELEPORT TAB
+    {Name = "Bank", Type = "Button", Tab = "Teleport", Func = function()
+        Teleport(CFrame.new(100, 5, 100))
+    end},
+    
+    {Name = "Police", Type = "Button", Tab = "Teleport", Func = function()
+        Teleport(CFrame.new(-200, 5, 50))
+    end},
+    
+    {Name = "Hospital", Type = "Button", Tab = "Teleport", Func = function()
+        Teleport(CFrame.new(150, 5, -100))
+    end},
+    
+    {Name = "Beach", Type = "Button", Tab = "Teleport", Func = function()
+        Teleport(CFrame.new(500, 5, 500))
+    end},
+    
+    {Name = "My House", Type = "Button", Tab = "Teleport", Func = function()
+        local house = workspace.Houses:FindFirstChild(Player.Name)
+        if house then
+            Teleport(house.PrimaryPart.CFrame + Vector3.new(0, 5, 0))
+        end
+    end},
+    
+    -- VISUAL TAB
+    {Name = "ESP Players", Type = "Toggle", Tab = "Visual", Func = function(state)
+        ToggleESP(state)
+    end},
+    
+    {Name = "Full Bright", Type = "Toggle", Tab = "Visual", Func = function(state)
+        game.Lighting.GlobalShadows = not state
+    end},
+    
+    {Name = "X-Ray", Type = "Toggle", Tab = "Visual", Func = function(state)
+        ToggleXRay(state)
+    end},
+    
+    {Name = "Hide Menu", Type = "Toggle", Tab = "Visual", Func = function(state)
+        ScreenGui.Enabled = not state
+    end},
+    
+    -- TOOLS TAB
+    {Name = "Anti-AFK", Type = "Toggle", Tab = "Tools", Func = function(state)
+        ToggleAntiAFK(state)
+    end},
+    
+    {Name = "Server Info", Type = "Button", Tab = "Tools", Func = function()
+        print("Players:", #Players:GetPlayers())
+    end},
+    
+    {Name = "Rejoin", Type = "Button", Tab = "Tools", Func = function()
+        game:GetService("TeleportService"):Teleport(game.PlaceId, Player)
+    end}
+}--[[
+    BROOKHAVEN ULTIMATE v7.0 - PHẦN 7/10
+    Hàm tải tính năng
+]]
+
+-- Hàm tải tính năng theo tab
+function LoadTabFeatures(tabName)
+    -- Xóa tính năng cũ
+    for _, child in ipairs(FeatureContainer:GetChildren()) do
+        if child:IsA("Frame") then
+            child:Destroy()
+        end
+    end
+    
+    -- Thêm tính năng mới
+    local yPos = 0
+    for _, feature in ipairs(Features) do
+        if feature.Tab == tabName then
+            -- Tạo frame tính năng
+            local FeatureFrame = Instance.new("Frame")
+            FeatureFrame.Size = UDim2.new(1, 0, 0, 45)
+            FeatureFrame.Position = UDim2.new(0, 0, 0, yPos)
+            FeatureFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+            FeatureFrame.BackgroundTransparency = 0.1
+            FeatureFrame.Parent = FeatureContainer
+            
+            local Corner = Instance.new("UICorner")
+            Corner.CornerRadius = UDim.new(0, 8)
+            Corner.Parent = FeatureFrame
+            
+            -- Tên tính năng
+            local FeatureLabel = Instance.new("TextLabel")
+            FeatureLabel.Size = UDim2.new(0.7, 0, 1, 0)
+            FeatureLabel.Position = UDim2.new(0, 10, 0, 0)
+            FeatureLabel.Text = feature.Name
+            FeatureLabel.TextColor3 = Color3.white
+            FeatureLabel.Font = Enum.Font.Gotham
+            FeatureLabel.TextSize = 15
+            FeatureLabel.BackgroundTransparency = 1
+            FeatureLabel.TextXAlignment = Enum.TextXAlignment.Left
+            FeatureLabel.Parent = FeatureFrame
+            
+            -- Nút bật/tắt hoặc sử dụng
+            if feature.Type == "Toggle" then
+                local ToggleBtn = Instance.new("TextButton")
+                ToggleBtn.Size = UDim2.new(0, 70, 0, 30)
+                ToggleBtn.Position = UDim2.new(1, -80, 0.5, -15)
+                ToggleBtn.Text = "OFF"
+                ToggleBtn.TextColor3 = Color3.white
+                ToggleBtn.Font = Enum.Font.GothamBold
+                ToggleBtn.TextSize = 13
+                ToggleBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+                ToggleBtn.Parent = FeatureFrame
+                
+                local ToggleCorner = Instance.new("UICorner")
+                ToggleCorner.CornerRadius = UDim.new(0, 6)
+                ToggleCorner.Parent = ToggleBtn
+                
+                ToggleBtn.MouseButton1Click:Connect(function()
+                    local state = ToggleBtn.Text == "OFF"
+                    ToggleBtn.Text = state and "ON" or "OFF"
+                    ToggleBtn.BackgroundColor3 = state and Color3.fromRGB(0, 150, 0) or Color3.fromRGB(150, 0, 0)
+                    feature.Func(state)
+                end)
+                
+            elseif feature.Type == "Button" then
+                local ActionBtn = Instance.new("TextButton")
+                ActionBtn.Size = UDim2.new(0, 70, 0, 30)
+                ActionBtn.Position = UDim2.new(1, -80, 0.5, -15)
+                ActionBtn.Text = "USE"
+                ActionBtn.TextColor3 = Color3.white
+                ActionBtn.Font = Enum.Font.GothamBold
+                ActionBtn.TextSize = 13
+                ActionBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+                ActionBtn.Parent = FeatureFrame
+                
+                local BtnCorner = Instance.new("UICorner")
+                BtnCorner.CornerRadius = UDim.new(0, 6)
+                BtnCorner.Parent = ActionBtn
+                
+                ActionBtn.MouseButton1Click:Connect(function()
+                    feature.Func()
+                end)
+            end
+            
+            yPos = yPos + 50
+        end
+    end
+    
+    -- Cập nhật kích thước cuộn
+    FeatureContainer.CanvasSize = UDim2.new(0, 0, 0, yPos)
+end--[[
+    BROOKHAVEN ULTIMATE v7.0 - PHẦN 8/10
+    Hàm hỗ trợ chính
+]]
+
+-- Hàm bay
+function ToggleFly(state)
+    FlyEnabled = state
+    
+    if state then
+        BodyVelocity = Instance.new("BodyVelocity")
+        BodyVelocity.Velocity = Vector3.new(0, 0, 0)
+        BodyVelocity.MaxForce = Vector3.new(10000, 10000, 10000)
+        BodyVelocity.Parent = Player.Character.HumanoidRootPart
+        
+        local flyConnection
+        flyConnection = RunService.Heartbeat:Connect(function()
+            if FlyEnabled and BodyVelocity then
+                local cam = workspace.CurrentCamera
+                local moveDir = Vector3.new(0, 0, 0)
+                
+                if UIS:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + cam.CFrame.LookVector end
+                if UIS:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - cam.CFrame.LookVector end
+                if UIS:IsKeyDown(Enum.KeyCode.A) then moveDir = moveDir - cam.CFrame.RightVector end
+                if UIS:IsKeyDown(Enum.KeyCode.D) then moveDir = moveDir + cam.CFrame.RightVector end
+                if UIS:IsKeyDown(Enum.KeyCode.Space) then moveDir = moveDir + Vector3.new(0, 1, 0) end
+                if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then moveDir = moveDir - Vector3.new(0, 1, 0) end
+                
+                BodyVelocity.Velocity = moveDir.Unit * 50
+            end
+        end)
+        
+        return flyConnection
+    else
+        if BodyVelocity then
+            BodyVelocity:Destroy()
+            BodyVelocity = nil
+        end
+        return nil
+    end
+end
+
+-- Hàm xuyên tường
+function ToggleNoClip(state)
+    NoclipEnabled = state
+    local connection
+    
+    if state then
+        connection = RunService.Stepped:Connect(function()
+            if NoclipEnabled and Player.Character then
+                for _, part in ipairs(Player.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+    end
+    
+    return connection
+end
+
+-- Hàm nhảy vô hạn
+function ToggleInfiniteJump(state)
+    local connection
+    
+    if state then
+        connection = UIS.JumpRequest:Connect(function()
+            Player.Character.Humanoid:ChangeState("Jumping")
+        end)
+    end
+    
+    return connection
+end
+
+-- Lấy xe hiện tại
+function GetCurrentVehicle()
+    for _, vehicle in ipairs(workspace.Vehicles:GetChildren()) do
+        if vehicle:FindFirstChild("DriverSeat") then
+            local driver = vehicle.DriverSeat:FindFirstChild("Player")
+            if driver and driver.Value == Player then
+                return vehicle
+            end
+        end
+    end
+    return nil
+end
+
+-- Xe bay
+function ToggleVehicleFly(state)
+    VehicleFlyEnabled = state
+    local vehicle = GetCurrentVehicle()
+    
+    if vehicle and state then
+        BodyForce = Instance.new("BodyForce")
+        BodyForce.Force = Vector3.new(0, vehicle:GetMass() * workspace.Gravity, 0)
+        BodyForce.Parent = vehicle.PrimaryPart
+    elseif BodyForce then
+        BodyForce:Destroy()
+        BodyForce = nil
+    end
+end
+
+-- Dịch chuyển
+function Teleport(cframe)
+    if Player.Character and Player.Character:FindFirstChild("HumanoidRootPart") then
+        Player.Character.HumanoidRootPart.CFrame = cframe
+    end
+end
+
+-- ESP
+function ToggleESP(state)
+    if state then
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= Player and player.Character then
+                local box = Instance.new("BoxHandleAdornment")
+                box.Name = "ESP_" .. player.Name
+                box.Adornee = player.Character.HumanoidRootPart
+                box.AlwaysOnTop = true
+                box.ZIndex = 10
+                box.Size = Vector3.new(4, 6, 4)
+                box.Color3 = Color3.fromRGB(255, 0, 0)
+                box.Transparency = 0.5
+                box.Parent = player.Character.HumanoidRootPart
+            end
+        end
+    else
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj.Name:find("ESP_") then
+                obj:Destroy()
+            end
+        end
+    end
+end
+
+-- X-Ray
+function ToggleXRay(state)
+    for _, part in ipairs(workspace:GetDescendants()) do
+        if part:IsA("BasePart") and part.Transparency < 1 then
+            part.LocalTransparencyModifier = state and 0.5 or 0
+        end
+    end
+end
+
+-- Anti-AFK
+function ToggleAntiAFK(state)
+    local connection
+    
+    if state then
+        connection = RunService.Heartbeat:Connect(function()
+            game:GetService("VirtualUser"):CaptureController()
+            game:GetService("VirtualUser"):ClickButton2(Vector2.new())
+        end)
+    end
+    
+    return connection
+end--[[
+    BROOKHAVEN ULTIMATE v7.0 - PHẦN 9/10
+    Chức năng thu/phóng menu
+]]
+
+-- Kích thước menu
+local MenuSizes = {
+    Small = UDim2.new(0, 400, 0, 40),    -- Chỉ header
+    Medium = UDim2.new(0, 400, 0, 500),  -- Bình thường
+    Large = UDim2.new(0, 500, 0, 600)    -- Phóng to
+}
+local CurrentSize = "Medium"
+
+-- Thu nhỏ menu
+MinBtn.MouseButton1Click:Connect(function()
+    if CurrentSize == "Medium" then
+        CurrentSize = "Small"
+        Main:TweenSize(MenuSizes.Small, "Out", "Quad", 0.3)
+        StatsBar.Visible = false
+        TabContainer.Visible = false
+        FeatureContainer.Visible = false
+    elseif CurrentSize == "Large" then
+        CurrentSize = "Medium"
+        Main:TweenSize(MenuSizes.Medium, "Out", "Quad", 0.3)
+        StatsBar.Visible = true
+        TabContainer.Visible = true
+        FeatureContainer.Visible = true
+    end
+end)
+
+-- Phóng to menu
+MaxBtn.MouseButton1Click:Connect(function()
+    if CurrentSize == "Small" then
+        CurrentSize = "Medium"
+        Main:TweenSize(MenuSizes.Medium, "Out", "Quad", 0.3)
+        StatsBar.Visible = true
+        TabContainer.Visible = true
+        FeatureContainer.Visible = true
+    elseif CurrentSize == "Medium" then
+        CurrentSize = "Large"
+        Main:TweenSize(MenuSizes.Large, "Out", "Quad", 0.3)
+    end
+end)
+
+-- Đóng menu
+CloseBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+    
+    -- Reset các tính năng
+    Player.Character.Humanoid.WalkSpeed = 16
+    Player.Character.Humanoid.JumpPower = 50
+end)
+
+-- Kéo menu
+local dragging = false
+local dragStart = Vector2.new(0, 0)
+local frameStart = Vector2.new(0, 0)
+
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        frameStart = Vector2.new(Main.Position.X.Scale, Main.Position.Y.Scale)
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        local newX = frameStart.X + (delta.X / ScreenGui.AbsoluteSize.X)
+        local newY = frameStart.Y + (delta.Y / ScreenGui.AbsoluteSize.Y)
+        
+        newX = math.clamp(newX, 0, 1)
+        newY = math.clamp(newY, 0, 1)
+        
+        Main.Position = UDim2.new(newX, 0, newY, 0)
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)--[[
+    BROOKHAVEN ULTIMATE v7.0 - PHẦN 10/10
+    Khởi động và keybinds
+]]
+
+-- Keybind (F5 để bật/tắt menu)
+UIS.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.F5 then
+        ScreenGui.Enabled = not ScreenGui.Enabled
+    end
+end)
+
+-- Cập nhật thống kê
+function UpdateStats()
+    MoneyLabel.Text = "💵 $" .. tostring(DATA.Money)
+    PlayersLabel.Text = "👥 Players: " .. tostring(#Players:GetPlayers())
+end
+
+-- Auto update stats
+spawn(function()
+    while wait(5) do
+        UpdateStats()
+        
+        -- Auto collect money
+        if AI.Active then
+            CollectMoney()
+        end
+    end
+end)
+
+-- Hàm thu thập tiền
+function CollectMoney()
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj.Name == "Money" or obj.Name == "Cash" then
+            local distance = (obj.Position - Player.Character.HumanoidRootPart.Position).Magnitude
+            if distance < 50 then
+                firetouchinterest(Player.Character.HumanoidRootPart, obj, 0)
+                firetouchinterest(Player.Character.HumanoidRootPart, obj, 1)
+                DATA.Money = DATA.Money + math.random(10, 100)
+            end
+        end
+    end
+end
+
+-- Khởi động menu
+LoadTabFeatures("Player")
+
+-- Thông báo
+print("═══════════════════════════════════════")
+print("   BROOKHAVEN ULTIMATE v7.0 LOADED!")
+print("   Features: 20+")
+print("   Press F5 to toggle menu")
+print("═══════════════════════════════════════")
